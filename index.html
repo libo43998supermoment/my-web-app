@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="UTF-8">
+    <title>cpolar 公网全栈版</title>
+    <script src="vue.js"></script>
+</head>
+<body>
+    <div id="app" style="text-align: center; max-width: 500px; margin: 50px auto; font-family: 'Microsoft YaHei', sans-serif;">
+        <h2 style="color: #333;">{{ message }}</h2>
+        
+        <div style="margin-bottom: 20px; border: 1px solid #ddd; padding: 20px; border-radius: 10px;">
+            <input v-model="userName" placeholder="请输入访客姓名" style="padding: 10px; width: 60%; border: 1px solid #ccc;">
+            <button @click="sendName" style="padding: 10px 20px; cursor: pointer; background: #42b983; color: white; border: none; border-radius: 5px;">发送到公网后端</button>
+            <p v-if="serverData" style="color: #42b983; margin-top: 10px; font-weight: bold;">{{ serverData }}</p>
+        </div>
+
+        <div style="text-align: left; background: #f9f9f9; padding: 20px; border-radius: 10px;">
+            <h3 style="border-bottom: 2px solid #42b983; padding-bottom: 10px;">历史访客名单</h3>
+            <div v-if="userList.length === 0" style="color: #999;">正在加载或暂无数据...</div>
+            <ul style="list-style: none; padding: 0;">
+                <li v-for="user in userList" :key="user.id" 
+                    style="padding: 10px; border-bottom: 1px border #eee; display: flex; justify-content: space-between;">
+                    <span>👤 {{ user.name }}</span>
+                    <span style="color: #ccc; font-size: 12px;">ID: {{ user.id }}</span>
+                </li>
+            </ul>
+        </div>
+    </div>
+
+    <script>
+        const { createApp, ref, onMounted } = Vue
+        
+        // 【!!!注意!!!】请把下面的网址换成你 cpolar 窗口里显示的 Forwarding 网址
+        const BASE_URL = "http://23e64ef7.r20.cpolar.top" 
+
+        createApp({
+            setup() {
+                const message = ref('我的第一个公网应用')
+                const userName = ref('')
+                const serverData = ref('')
+                const userList = ref([])
+
+                // 获取列表
+                const fetchUsers = async () => {
+                    try {
+                        const res = await fetch(`${BASE_URL}/api/users`)
+                        userList.value = await res.json()
+                    } catch (e) {
+                        console.error("连接失败，请检查 cpolar 是否开启", e)
+                    }
+                }
+
+                // 发送名字
+                const sendName = async () => {
+                    if (!userName.value) return alert("名字不能为空")
+                    try {
+                        const response = await fetch(`${BASE_URL}/api/greet`, {
+                            method: 'POST',
+                            headers: { 'Content-Type': 'application/json' },
+                            body: JSON.stringify({ name: userName.value })
+                        })
+                        const data = await response.json()
+                        serverData.value = data.result
+                        userName.value = '' 
+                        await fetchUsers() // 刷新列表
+                    } catch (e) {
+                        alert("发送失败，请确认后端和 cpolar 都在运行")
+                    }
+                }
+
+                onMounted(fetchUsers)
+
+                return { message, userName, serverData, userList, sendName }
+            }
+        }).mount('#app')
+    </script>
+</body>
+</html>
